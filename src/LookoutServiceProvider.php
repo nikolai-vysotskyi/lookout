@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Mcp\Facades\Mcp;
 use Lookout\Console\AutoResolveCommand;
+use Lookout\Console\BackfillSpansCommand;
 use Lookout\Console\PruneSourcesCommand;
 use Lookout\Console\SourceCommand;
 use Lookout\Console\TelegramNotifyCommand;
@@ -66,7 +67,7 @@ class LookoutServiceProvider extends ServiceProvider
         $this->rateLimiter();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([AutoResolveCommand::class, TelegramNotifyCommand::class, SourceCommand::class, PruneSourcesCommand::class]);
+            $this->commands([AutoResolveCommand::class, TelegramNotifyCommand::class, SourceCommand::class, PruneSourcesCommand::class, BackfillSpansCommand::class]);
             $this->publishes([__DIR__.'/../config/lookout.php' => config_path('lookout.php')], 'lookout-config');
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'lookout-migrations');
             $this->publishes([__DIR__.'/../dist' => public_path('vendor/lookout')], 'lookout-assets');

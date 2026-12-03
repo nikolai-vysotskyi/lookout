@@ -28,6 +28,14 @@ final class Sources
         return DB::connection(self::connectionName());
     }
 
+    /** Whether lookout_spans is a TimescaleDB hypertable (compressed day chunks, dropped whole on expiry). */
+    public static function hypertable(Connection $connection): bool
+    {
+        return $connection->getDriverName() === 'pgsql' && $connection->selectOne(
+            "select to_regclass('timescaledb_information.hypertables') is not null as present"
+        )->present && $connection->table('timescaledb_information.hypertables')->where('hypertable_name', 'lookout_spans')->exists();
+    }
+
     public function reader(): Connection
     {
         return DB::connection(Lookout::connection());
