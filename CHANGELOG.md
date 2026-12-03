@@ -4,6 +4,17 @@ All notable changes to Lookout are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
+### Added
+
+- Columnar compression of OpenTelemetry spans. With the `timescaledb` extension, a sources migration turns `lookout_spans` into a hypertable of day chunks, compressed after one day (segmented by service and kind, ordered by query fingerprint). Spans of a busy service take about 15 times less disk, and the query and route pages read compressed days as fast as before. Retention drops whole day chunks instead of deleting rows.
+- `lookout:backfill-spans` moves the spans of the table that existed before the switch (renamed to `lookout_spans_legacy`, so the deploy does not wait for a copy) into the hypertable, newest day first, compresses each day and drops the old table. A rerun skips the days already copied.
+
+### Changed
+
+- The span key is `(source_id, trace_id, span_id, started_at)` on every database, because a hypertable's unique key must contain its time column. A retried export repeats the span's start time, so retries stay deduplicated.
+
 ## [0.5.0] - 2026-11-25
 
 ### Added

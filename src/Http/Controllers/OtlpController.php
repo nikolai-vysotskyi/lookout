@@ -105,7 +105,7 @@ final class OtlpController
         $connection->transaction(function () use ($connection, $rows): void {
             foreach (array_chunk($rows, 80) as $chunk) {
                 $builder = $connection->table('lookout_spans');
-                $keys = ['source_id', 'trace_id', 'span_id'];
+                $keys = ['source_id', 'trace_id', 'span_id', 'started_at'];
                 // Unlike insertOrIgnore, this only suppresses the selected conflict and surfaces invalid data.
                 $grammar = $connection->getQueryGrammar();
                 $sql = $grammar->compileInsert($builder, $chunk).' on conflict ('.$grammar->columnize($keys).') do nothing';
