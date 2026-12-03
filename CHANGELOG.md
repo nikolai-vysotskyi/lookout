@@ -4,6 +4,12 @@ All notable changes to Lookout are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-03
+
+### Fixed
+
+- `lookout:backfill-spans` no longer skips the day of the switch when live spans written after it outnumber that day's earlier spans: only spans up to the switch are compared with the legacy table.
+
 ## [0.6.0] - 2026-12-03
 
 ### Added
