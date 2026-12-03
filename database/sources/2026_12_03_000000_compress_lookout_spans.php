@@ -85,6 +85,8 @@ return new class extends Migration
             $connection->statement("select setval('lookout_spans_id_seq', coalesce((select max(id) from lookout_spans_legacy), 0) + 1, false)");
             $connection->statement("select create_hypertable('lookout_spans', by_range('started_at', interval '1 day'))");
             $connection->statement('create index lookout_spans_activity on lookout_spans (source_id, kind, started_at)');
+            // One query's page on the uncompressed recent days; compressed days are ordered by fingerprint instead.
+            $connection->statement('create index lookout_spans_query on lookout_spans (source_id, query_fingerprint, started_at)');
             $connection->statement("alter table lookout_spans set (timescaledb.compress, timescaledb.compress_segmentby = 'source_id, kind', timescaledb.compress_orderby = 'query_fingerprint, name, started_at')");
             $connection->statement("select add_compression_policy('lookout_spans', interval '1 day')");
         });

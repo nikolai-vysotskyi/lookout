@@ -35,8 +35,9 @@ final class BackfillSpansCommand extends Command
         for ($day = $lastDay; $day !== null && $day->gte(Carbon::parse($range->first, 'UTC')->startOfDay()) && $day->gte($cutoff); $day = $day->copy()->subDay()) {
             $from = $day->format('Y-m-d H:i:s');
             $to = $day->copy()->addDay()->format('Y-m-d H:i:s');
-            // The day of the switch also holds live spans, so only earlier days count as done once they have rows.
-            if ($day->lt($lastDay) && $connection->table('lookout_spans')->where('started_at', '>=', $from)->where('started_at', '<', $to)->exists()) {
+            // A day's insert is one statement, so a day is either copied whole or not at all; late live spans only add rows.
+            $legacy = $connection->table('lookout_spans_legacy')->where('started_at', '>=', $from)->where('started_at', '<', $to)->count();
+            if ($legacy === 0 || $connection->table('lookout_spans')->where('started_at', '>=', $from)->where('started_at', '<', $to)->count() >= $legacy) {
                 continue;
             }
 
