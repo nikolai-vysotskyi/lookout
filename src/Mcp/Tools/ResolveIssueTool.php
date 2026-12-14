@@ -25,6 +25,7 @@ class ResolveIssueTool extends WriteTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'id' => $schema->integer()->description('Issue id from list_issues.')->required(),
         ];
     }

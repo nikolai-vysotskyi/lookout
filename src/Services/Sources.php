@@ -36,9 +36,10 @@ final class Sources
         )->present && $connection->table('timescaledb_information.hypertables')->where('hypertable_name', 'lookout_spans')->exists();
     }
 
+    /** Projects, services and spans always live in the host's database, whichever project is selected. */
     public function reader(): Connection
     {
-        return DB::connection(Lookout::connection());
+        return DB::connection(Lookout::hostConnection());
     }
 
     public function authenticate(string $token): ?object
@@ -60,7 +61,9 @@ final class Sources
         }
 
         return [
-            'projects' => $this->reader()->table('lookout_projects')->orderBy('label')->get(['slug', 'label'])->all(),
+            'projects' => $this->reader()->table('lookout_projects')->orderBy('label')->get(['slug', 'label'])
+                ->map(fn (object $project): array => ['slug' => $project->slug, 'label' => $project->label,
+                    'telemetry' => in_array($project->slug, Lookout::nightowlProjects(), true)])->all(),
             'services' => $this->scoped()->map(self::describe(...))->values()->all(),
         ];
     }
@@ -77,6 +80,14 @@ final class Sources
             ->filter(fn (object $source): bool => ($project === null || $project === $source->project)
                 && ($service === null || $service === self::key($source))
                 && ($environment === null || $source->environment === null || $environment === $source->environment));
+    }
+
+    /** The NightOwl service of the project being read: the one whose telemetry the current connection holds. */
+    public static function nightowl(Collection $scope): ?object
+    {
+        $project = Lookout::project() ?? Lookout::hostProject();
+
+        return $scope->first(fn (object $source): bool => $source->connector === 'nightowl' && $source->project === $project);
     }
 
     public static function key(object $source): string

@@ -21,6 +21,7 @@ class SetAutoResolveTool extends WriteTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'days' => $schema->integer()->enum(Settings::AUTO_RESOLVE_DAYS)->nullable()->description('7, 14, 30, or null for never.')->required(),
         ];
     }

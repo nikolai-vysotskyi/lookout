@@ -108,12 +108,27 @@ class Telegram
      */
     public static function lookoutUrl(string $rel): string
     {
-        return Route::has('lookout') ? route('lookout', ['any' => $rel]) : url(Lookout::path().'/'.$rel);
+        // A project other than the host's own opens on its own pages.
+        $query = self::foreignProject() !== null ? ['project' => self::foreignProject()] : [];
+
+        return Route::has('lookout') ? route('lookout', ['any' => $rel, ...$query]) : url(Lookout::path().'/'.$rel.($query !== [] ? '?'.http_build_query($query) : ''));
     }
 
+    /** The app's name, or the label of the selected project when it is not the host's own. */
     public static function appName(): string
     {
-        return (string) (config('app.name') ?: 'Laravel');
+        $project = self::foreignProject();
+
+        return $project !== null
+            ? (string) (config("lookout.projects.{$project}.label") ?: $project)
+            : (string) (config('app.name') ?: 'Laravel');
+    }
+
+    private static function foreignProject(): ?string
+    {
+        $project = Lookout::project();
+
+        return $project !== null && $project !== Lookout::hostProject() ? $project : null;
     }
 
     /**

@@ -27,6 +27,7 @@ class UpdateIssueTool extends WriteTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'id' => $schema->integer()->description('Issue id from list_issues.')->required(),
             'status' => $schema->string()->enum(Issue::STATUSES)->description('New status.'),
             'priority' => $schema->string()->enum(Issue::PRIORITIES)->nullable()->description('New priority; null removes it.'),

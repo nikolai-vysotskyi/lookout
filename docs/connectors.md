@@ -20,6 +20,42 @@ Clear or refresh the config cache before running `php artisan migrate`. Rebuild 
 
 The recipient URL follows `LOOKOUT_PATH` and the Lookout domain, including the Nova domain in Nova mode. Set `LOOKOUT_INGEST_DOMAIN` if the receiver should be on a different hostname. Use HTTPS and keep the receiver within the network reachable by your producers. The default request limit is 600 per minute per client IP and can be set with `LOOKOUT_INGEST_PER_MINUTE`.
 
+## Several Laravel apps in one Lookout
+
+Each Laravel app keeps its own NightOwl agent and its own NightOwl database (one PostgreSQL server can hold all of them as separate databases). One app hosts Lookout and reads the others over a read connection. Requests, jobs, issues, exceptions, logs, users and settings (thresholds, alert channels, auto-resolve) belong to the project; a project switcher in the sidebar chooses which one the pages and the MCP tools read. Projects, services and OpenTelemetry spans stay in the host's database.
+
+On the app that hosts Lookout, list the other projects in `config/lookout.php`:
+
+```php
+'projects' => [
+    'top100' => [
+        'label' => 'Top 100',
+        'database' => [ // or 'connection' => 'a connection of config/database.php'
+            'host' => env('LOOKOUT_TOP100_DB_HOST'),
+            'port' => env('LOOKOUT_TOP100_DB_PORT', 5432),
+            'database' => env('LOOKOUT_TOP100_DB_DATABASE', 'nightowl_top100'),
+            'username' => env('LOOKOUT_TOP100_DB_USERNAME'),
+            'password' => env('LOOKOUT_TOP100_DB_PASSWORD'),
+            'sslmode' => 'prefer',
+        ],
+    ],
+],
+```
+
+Then register each project with its NightOwl service, once, after `php artisan migrate`:
+
+```bash
+php artisan lookout:project top100 --label="Top 100" --service-label="Laravel"
+```
+
+The other app only needs `nightowl/agent` writing to its database (`NIGHTOWL_DB_*`), with `nightowl:migrate` run there and `nightowl:prune` scheduled in it. The read user needs the same rights as the host's own (SELECT, and UPDATE / INSERT on the issue and settings tables).
+
+- **MCP.** Tools take an optional `project` argument (see `list_sources`); without it they read the host's own project.
+- **Alerts and auto-resolve.** `lookout:telegram-notify` and `lookout:auto-resolve` go through every project, each with its own channels and settings. A Telegram message names the project and links to its pages.
+- **User names.** `User #12` becomes a name through the host app's users table, so the other projects show ids.
+- **Assignees** are the host app's users that pass the gate.
+- **A project without a NightOwl database** (only OpenTelemetry services) answers 404 on the NightOwl pages; Queries and Worker progress work.
+
 ## Register a service
 
 ```bash

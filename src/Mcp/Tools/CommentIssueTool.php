@@ -24,6 +24,7 @@ class CommentIssueTool extends WriteTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'id' => $schema->integer()->description('Issue id from list_issues.')->required(),
             'body' => $schema->string()->description('The comment, markdown.')->required(),
         ];

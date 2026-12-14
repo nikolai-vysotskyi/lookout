@@ -23,6 +23,7 @@ class DeleteAlertChannelTool extends AlertChannelTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'id' => $schema->integer()->description('Channel id from get_settings.')->required(),
             'type' => $schema->string()->enum(self::TYPES)->required(),
         ];

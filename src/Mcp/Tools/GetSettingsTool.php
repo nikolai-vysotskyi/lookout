@@ -2,6 +2,7 @@
 
 namespace Lookout\Mcp\Tools;
 
+use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -19,6 +20,11 @@ class GetSettingsTool extends LookoutTool
     protected string $description = <<<'MARKDOWN'
         The monitoring settings: performance thresholds (p95 limits per type and target, in ms), alert channels (webhook, Slack, Discord, Telegram; URLs cut to the host, secrets and bot tokens never shown) and auto-resolve days. Channel ids are per type: Telegram channels have their own ids.
     MARKDOWN;
+
+    public function schema(JsonSchema $schema): array
+    {
+        return self::projectSchema($schema);
+    }
 
     public function handle(Request $request, Settings $settings): Response|ResponseFactory
     {

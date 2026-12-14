@@ -23,6 +23,7 @@ class UpdateAlertChannelTool extends AlertChannelTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'id' => $schema->integer()->description('Channel id from get_settings.')->required(),
             'type' => $schema->string()->enum(self::TYPES)->description('The channel\'s type; Telegram channels have their own ids.')->required(),
             ...$this->channelSchema($schema, false),

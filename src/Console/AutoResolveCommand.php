@@ -3,9 +3,11 @@
 namespace Lookout\Console;
 
 use Illuminate\Console\Command;
+use Lookout\Lookout;
 use Lookout\Models\Issue;
 use Lookout\Services\IssueStatus;
 use Lookout\Services\Settings;
+use Lookout\Services\Sources;
 
 /**
  * Resolves open NightOwl issues not seen for the configured number of days (Settings::AUTO_RESOLVE_KEY). The
@@ -22,11 +24,24 @@ class AutoResolveCommand extends Command
 
     public function handle(IssueStatus $status): int
     {
+        // Each project has its own NightOwl database, and its own auto-resolve setting in it.
+        $projects = Sources::enabled() ? Lookout::nightowlProjects() : [null];
+
+        foreach ($projects as $project) {
+            Lookout::usingProject($project, fn () => $this->resolve($status, $project));
+        }
+
+        return self::SUCCESS;
+    }
+
+    private function resolve(IssueStatus $status, ?string $project): void
+    {
+        $prefix = $project !== null && $project !== Lookout::hostProject() ? "[{$project}] " : '';
         $days = Settings::autoResolveDays();
         if ($days === null) {
-            $this->info('Auto-resolve is off.');
+            $this->info($prefix.'Auto-resolve is off.');
 
-            return self::SUCCESS;
+            return;
         }
 
         $resolved = 0;
@@ -36,8 +51,6 @@ class AutoResolveCommand extends Command
                 $resolved += (int) $status->change($issue, 'resolved', null, 'auto_resolve');
             });
 
-        $this->info("Resolved {$resolved} issue(s) not seen for {$days} days.");
-
-        return self::SUCCESS;
+        $this->info($prefix."Resolved {$resolved} issue(s) not seen for {$days} days.");
     }
 }

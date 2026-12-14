@@ -9,10 +9,10 @@ uses(TestCase::class)->in('Feature');
 /**
  * The NightOwl tables Lookout writes to, on the test connection, with the columns the agent's migrations give them.
  */
-function nightowlTables(): void
+function nightowlTables(string $connection = 'testing'): void
 {
     config(['lookout.connection' => 'testing', 'cache.default' => 'array', 'app.env' => 'production', 'nightowl.environment' => null]);
-    $schema = Schema::connection('testing');
+    $schema = Schema::connection($connection);
     $schema->create('nightowl_settings', function (Blueprint $t): void {
         $t->id();
         $t->string('key')->unique();

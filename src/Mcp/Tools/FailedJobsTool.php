@@ -22,6 +22,7 @@ class FailedJobsTool extends LookoutTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'hours' => $schema->integer()->description('Window in hours, 1-9600. Default 24.'),
             'limit' => $schema->integer()->description('Rows to return, 1-100. Default 20.'),
         ];

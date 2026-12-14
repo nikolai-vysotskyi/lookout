@@ -13,7 +13,7 @@ final class QuerySources
 
     public function list(Window $window, Collection $scope, bool $includeNightowl, ?string $environment, string $sort, string $direction, int $limit, ?string $search = null, ?string $connection = null): array
     {
-        $nightowl = $scope->firstWhere('connector', 'nightowl');
+        $nightowl = Sources::nightowl($scope);
         $external = $connection === null ? self::external($scope) : collect();
 
         $legacy = $includeNightowl
@@ -58,7 +58,7 @@ final class QuerySources
 
     public static function includesNightowl(Collection $scope, ?string $project, ?string $service): bool
     {
-        return $scope->contains('connector', 'nightowl') || (! Sources::enabled() && $project === null && $service === null);
+        return Sources::nightowl($scope) !== null || (! Sources::enabled() && $project === null && $service === null);
     }
 
     public static function external(Collection $scope): Collection

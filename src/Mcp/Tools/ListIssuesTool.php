@@ -22,6 +22,7 @@ class ListIssuesTool extends LookoutTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'status' => $schema->string()->enum([...Issue::STATUSES, 'any'])->description('Issue status; "any" for all. Default open.'),
             'type' => $schema->string()->description('Issue type, e.g. exception.'),
             'environment' => $schema->string()->description('Environment, e.g. production.'),

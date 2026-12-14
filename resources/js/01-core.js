@@ -38,6 +38,11 @@ function readWindowUrl(usePreferences = false) {
     const service = q.get('service');
     const slug = '[a-z0-9][a-z0-9_-]{0,63}';
     S.project = project && new RegExp('^' + slug + '$').test(project) ? project : null;
+    // With several projects the NightOwl data of exactly one is shown: the URL's, the last one picked, else the host's.
+    if (BOOT.multi_project) {
+      const known = p => BOOT.projects.some(x => x.slug === p);
+      S.project = known(S.project) ? S.project : (usePreferences && known(store.get('project')) ? store.get('project') : BOOT.project);
+    }
     S.service = service && new RegExp('^' + slug + '/' + slug + '$').test(service)
       && (!S.project || service.startsWith(S.project + '/')) ? service : null;
   }
@@ -57,6 +62,7 @@ const CACHE = new Map(); const TTL = 20000;
 async function api(path, params = {}, opt = {}) {
   const u = new URL(API + path, location.origin);
   for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== '') u.searchParams.set(k, v);
+  if (BOOT.multi_project && S.project && !u.searchParams.has('project')) u.searchParams.set('project', S.project);
   const method = opt.method || 'GET'; const key = u.toString();
   if (method === 'GET' && !opt.fresh) { const c = CACHE.get(key); if (c && Date.now() - c.t < TTL) return c.data; }
   const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
