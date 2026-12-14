@@ -68,6 +68,9 @@ input,select,textarea{font:inherit;color:var(--fg)}
 .ph h1{font-size:24px;font-weight:500;letter-spacing:-.01em;margin:0}
 .ph .grow{flex:1}
 .scope-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:404px;margin:0 0 18px}
+.scope-filters.one{grid-template-columns:minmax(0,1fr);max-width:200px}
+.proj{padding:10px 12px;border-bottom:1px solid var(--line)}
+.proj select{width:100%;height:34px;font-size:13.5px}
 .scope-filter{display:grid;gap:5px;min-width:0;color:var(--fg2);font-size:13px}
 .scope-filter select{color:var(--fg);min-width:0;text-overflow:ellipsis}
 .scope-filter select:focus-visible{border-color:var(--line2);outline:2px solid var(--fg2);outline-offset:2px}

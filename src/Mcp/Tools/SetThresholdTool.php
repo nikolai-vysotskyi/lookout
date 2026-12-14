@@ -24,6 +24,7 @@ class SetThresholdTool extends WriteTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'type' => $schema->string()->enum(Settings::THRESHOLD_TYPES)->description('What the threshold applies to.')->required(),
             'target' => $schema->string()->nullable()->description('Route ("GET /path"), job or command class, etc.; empty or null for every target of the type.'),
             'duration_ms' => $schema->integer()->description('Limit in milliseconds, 1-3600000.')->required(),

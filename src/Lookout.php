@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Lookout's runtime settings: where it lives, who may open it, which connection reads the NightOwl data
@@ -24,6 +25,9 @@ class Lookout
 
     /** @var (Closure(Builder): (Builder|null))|null */
     protected static ?Closure $assignableScope = null;
+
+    /** The project whose NightOwl database the current request, MCP call or command reads (null = the host's own). */
+    protected static ?string $project = null;
 
     public static function path(): string
     {
@@ -50,9 +54,92 @@ class Lookout
         return (string) (config('lookout.mcp.gate') ?: self::gate());
     }
 
-    public static function connection(): string
+    /**
+     * The connection of the host app's own NightOwl database. Projects, services and OTLP spans always live here,
+     * whichever project is selected.
+     */
+    public static function hostConnection(): string
     {
         return (string) (config('lookout.connection') ?: 'nightowl_read');
+    }
+
+    /**
+     * The connection that holds the NightOwl telemetry, issues and settings of the selected project: the host's own
+     * unless a project of lookout.projects is selected (see usingProject()).
+     */
+    public static function connection(): string
+    {
+        $project = self::project();
+
+        if ($project === null || $project === self::hostProject()) {
+            return self::hostConnection();
+        }
+
+        $name = self::projectConnection($project);
+
+        return $name ?? throw new NotFoundHttpException("Project [{$project}] has no NightOwl database in this Lookout.");
+    }
+
+    /** The slug of the project the host app's own NightOwl telemetry belongs to (lookout.sources.nightowl_project). */
+    public static function hostProject(): string
+    {
+        return (string) config('lookout.sources.nightowl_project', 'default');
+    }
+
+    /** The selected project, null for the host's own. */
+    public static function project(): ?string
+    {
+        return static::$project;
+    }
+
+    public static function useProject(?string $project): void
+    {
+        static::$project = $project === '' ? null : $project;
+    }
+
+    /**
+     * Runs the callback with a project selected and restores the previous selection afterwards.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public static function usingProject(?string $project, Closure $callback): mixed
+    {
+        $previous = static::$project;
+        static::useProject($project);
+
+        try {
+            return $callback();
+        } finally {
+            static::$project = $previous;
+        }
+    }
+
+    /**
+     * Every project with NightOwl telemetry this Lookout can read: the host's own, then lookout.projects.
+     *
+     * @return list<string>
+     */
+    public static function nightowlProjects(): array
+    {
+        return array_values(array_unique([self::hostProject(), ...array_keys((array) config('lookout.projects', []))]));
+    }
+
+    /** The Laravel connection of a project's NightOwl database; null when it has none. */
+    public static function projectConnection(string $project): ?string
+    {
+        if ($project === self::hostProject()) {
+            return self::hostConnection();
+        }
+
+        $config = config("lookout.projects.{$project}");
+        if (! is_array($config)) {
+            return null;
+        }
+
+        return (string) ($config['connection'] ?? 'lookout_project_'.str_replace('-', '_', $project));
     }
 
     /**

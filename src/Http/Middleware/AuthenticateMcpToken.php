@@ -35,6 +35,9 @@ class AuthenticateMcpToken
     {
         abort_unless(Lookout::enabled(), 404);
 
+        // The tools pick their project per call; none carries over from an earlier request of a long-lived worker.
+        Lookout::useProject(null);
+
         $failures = 'lookout-mcp-auth-failed:'.$request->ip();
         $maxFailures = max(1, (int) config('lookout.mcp.failed_per_minute', 30));
 

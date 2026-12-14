@@ -32,7 +32,7 @@ function query(rel) {
     q.set('period', S.period);
   }
   if (scoped || S.env) q.set('env', S.env || '');
-  if (scoped && S.project) q.set('project', S.project);
+  if ((scoped || BOOT.multi_project) && S.project) q.set('project', S.project);
   if (scoped && S.service) q.set('service', S.service);
   const params = q.toString();
   return params ? '?' + params : '';

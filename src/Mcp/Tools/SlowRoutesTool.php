@@ -55,7 +55,7 @@ class SlowRoutesTool extends LookoutTool
 
         [$project, $service, $environment] = $scope;
         $services = $sources->scoped($project, $service, $environment);
-        $nightowl = $services->firstWhere('connector', 'nightowl');
+        $nightowl = Sources::nightowl($services);
         $legacy = QuerySources::includesNightowl($services, $project, $service) ? array_map(fn (array $row): array => [
             ...$row,
             ...($nightowl === null ? [] : ['project' => $nightowl->project, 'service' => Sources::key($nightowl), 'service_label' => $nightowl->label]),

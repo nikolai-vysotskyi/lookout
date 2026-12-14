@@ -22,6 +22,7 @@ class DeleteThresholdTool extends WriteTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'type' => $schema->string()->enum(Settings::THRESHOLD_TYPES)->required(),
             'target' => $schema->string()->nullable()->description('The target as get_settings shows it; empty or null for the global rule.'),
         ];

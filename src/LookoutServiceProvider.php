@@ -12,6 +12,7 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Mcp\Facades\Mcp;
 use Lookout\Console\AutoResolveCommand;
 use Lookout\Console\BackfillSpansCommand;
+use Lookout\Console\ProjectCommand;
 use Lookout\Console\PruneSourcesCommand;
 use Lookout\Console\SourceCommand;
 use Lookout\Console\TelegramNotifyCommand;
@@ -21,6 +22,7 @@ use Lookout\Http\Controllers\OtlpController;
 use Lookout\Http\Controllers\PageController;
 use Lookout\Http\Middleware\AuthenticateMcpToken;
 use Lookout\Http\Middleware\EnsureLookoutAccess;
+use Lookout\Http\Middleware\ScopeProject;
 use Lookout\Mcp\LookoutServer;
 use Lookout\Services\Sources;
 use Lookout\Support\NightowlSettingStore;
@@ -67,7 +69,7 @@ class LookoutServiceProvider extends ServiceProvider
         $this->rateLimiter();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([AutoResolveCommand::class, TelegramNotifyCommand::class, SourceCommand::class, PruneSourcesCommand::class, BackfillSpansCommand::class]);
+            $this->commands([AutoResolveCommand::class, TelegramNotifyCommand::class, SourceCommand::class, ProjectCommand::class, PruneSourcesCommand::class, BackfillSpansCommand::class]);
             $this->publishes([__DIR__.'/../config/lookout.php' => config_path('lookout.php')], 'lookout-config');
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'lookout-migrations');
             $this->publishes([__DIR__.'/../dist' => public_path('vendor/lookout')], 'lookout-assets');
@@ -119,7 +121,7 @@ class LookoutServiceProvider extends ServiceProvider
             $ingest->group(fn () => Route::post($path.'/v1/traces', OtlpController::class)->name('lookout.ingest.traces'));
         }
         $group->group(function () use ($path): void {
-            Route::prefix($path.'/api')->group(__DIR__.'/../routes/api.php');
+            Route::prefix($path.'/api')->middleware(ScopeProject::class)->group(__DIR__.'/../routes/api.php');
             Route::get($path.'/assets/{file}', AssetController::class)->where('file', 'app\.(js|css)|fonts/[a-z-]+\.woff2')->name('lookout.assets');
             Route::get($path.'/{any?}', PageController::class)
                 ->where('any', '^(?!api(/|$)).*')
@@ -197,12 +199,24 @@ class LookoutServiceProvider extends ServiceProvider
      */
     protected function defineConnection(): void
     {
-        $this->defineMonitoringConnection(Lookout::connection());
+        $this->defineMonitoringConnection(Lookout::hostConnection());
+
+        // Other projects with their own NightOwl database: lookout.projects.<slug>.database, unless the app names a
+        // connection of its own (lookout.projects.<slug>.connection).
+        foreach ((array) config('lookout.projects', []) as $slug => $project) {
+            if (is_array($project) && is_array($project['database'] ?? null) && ($name = Lookout::projectConnection((string) $slug)) !== null) {
+                $this->defineMonitoringConnection($name, $project['database']);
+            }
+        }
     }
 
-    private function defineMonitoringConnection(string $name): void
+    /**
+     * @param  array<string, mixed>|null  $nightowl  The database settings; the host's own NightOwl settings by default.
+     */
+    private function defineMonitoringConnection(string $name, ?array $nightowl = null): void
     {
-        if (config("database.connections.{$name}") !== null || ! is_array($nightowl = config('nightowl.database'))) {
+        $nightowl ??= config('nightowl.database');
+        if (config("database.connections.{$name}") !== null || ! is_array($nightowl)) {
             return;
         }
 

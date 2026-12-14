@@ -4,6 +4,21 @@ All notable changes to Lookout are documented here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-14
+
+### Added
+
+- Several Laravel apps in one Lookout. A project of `lookout.projects` has its own NightOwl database; the host app reads it over a connection named in the config or defined from its `database` settings. Requests, jobs, issues, exceptions, logs, users and settings follow the project chosen with `?project=<slug>`; the SPA shows a project switcher when there is more than one project and remembers the choice. MCP tools take an optional `project` argument.
+- `lookout:project <slug>` registers a project with its NightOwl service. `list_sources` and the `/sources` catalog mark projects that have NightOwl telemetry (`telemetry`).
+- `lookout:auto-resolve` and `lookout:telegram-notify` go through every project. Telegram messages name the project and link to its pages; the sent-event keys of other projects carry the project, the host's keys are unchanged.
+- `Lookout::hostConnection()`, `Lookout::project()`, `Lookout::useProject()`, `Lookout::usingProject()` and `Lookout::nightowlProjects()`.
+
+### Changed
+
+- `Lookout::connection()` is the connection of the selected project (the host's own by default). Projects, services and spans are always read from `Lookout::hostConnection()`.
+- A sources migration makes `existing_nightowl` unique per project instead of unique in the table. Run `php artisan migrate` after updating when sources are enabled.
+- With one project nothing changes for the SPA, the API or MCP.
+
 ## [0.6.1] - 2026-12-03
 
 ### Fixed

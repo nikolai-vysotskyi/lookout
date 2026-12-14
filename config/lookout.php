@@ -61,6 +61,20 @@ return [
     ],
 
     /*
+    | Other projects whose own NightOwl database this Lookout reads, next to the host app's own (the project named by
+    | sources.nightowl_project). Needs sources.enabled. Each project's app runs its own NightOwl agent and writes to
+    | its own database; Lookout only reads it (and updates its issues and settings) over the connection named here, or
+    | defined from 'database' (host, port, database, username, password, sslmode). Register the project and its
+    | NightOwl service once: php artisan lookout:project <slug>. With projects listed, the SPA shows a project switcher.
+    |
+    |   'top100' => ['label' => 'Top 100', 'database' => ['host' => '10.0.0.5', 'database' => 'nightowl_top100', ...]],
+    |   'fair' => ['label' => 'TheFair', 'connection' => 'nightowl_fair'],
+    |
+    | The names behind users (User #12) are looked up in the host app's users table, so other projects show ids.
+    */
+    'projects' => [],
+
+    /*
     | The user model behind assignees, comments and MCP tokens; null = auth.providers.users.model.
     */
     'user_model' => null,

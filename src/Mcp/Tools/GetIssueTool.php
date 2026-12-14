@@ -22,6 +22,7 @@ class GetIssueTool extends LookoutTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'id' => $schema->integer()->description('Issue id from list_issues.')->required(),
             'max_frames' => $schema->integer()->description('Stack frames to return, 1-200. Default 50.'),
         ];

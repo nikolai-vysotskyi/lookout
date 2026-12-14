@@ -167,6 +167,7 @@ document.addEventListener('change', e => {
     if (S[scope] === value) return;
     S[scope] = value;
     if (scope === 'project' && (!value || !S.service?.startsWith(value + '/'))) S.service = null;
+    if (scope === 'project' && BOOT.multi_project) { store.set('project', value); OPEN_ISSUES = null; ENVS = null; S.env = null; }
     VS.conn = null;
     history.pushState(null, '', urlFor(curRel()));
     render(true);

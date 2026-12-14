@@ -32,6 +32,7 @@ class PageController extends Controller
                 'base_path' => $base,
                 'api_base' => $base.'/api',
                 'sources_enabled' => Sources::enabled(),
+                ...self::projects(),
                 ...self::navigation(),
                 'title' => (string) (config('lookout.title') ?: 'Lookout'),
                 'app_name' => config('lookout.brand') ?? config('app.name'),
@@ -45,6 +46,25 @@ class PageController extends Controller
             'X-Frame-Options' => 'DENY',
             'Content-Security-Policy' => "frame-ancestors 'none'",
         ]);
+    }
+
+    /**
+     * The projects whose NightOwl data this Lookout reads. With one, the SPA behaves as before; with several it
+     * shows a project switcher and reads exactly one project at a time.
+     *
+     * @return array{multi_project: bool, project: string, projects: list<array{slug: string, label: string}>}
+     */
+    private static function projects(): array
+    {
+        $host = Lookout::hostProject();
+        $projects = array_map(fn (string $slug): array => [
+            'slug' => $slug,
+            'label' => (string) ($slug === $host
+                ? (config('lookout.sources.nightowl_project_label') ?: config('app.name'))
+                : (config("lookout.projects.{$slug}.label") ?: $slug)),
+        ], Lookout::nightowlProjects());
+
+        return ['multi_project' => Sources::enabled() && count($projects) > 1, 'project' => $host, 'projects' => $projects];
     }
 
     /**

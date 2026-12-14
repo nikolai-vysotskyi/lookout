@@ -21,6 +21,7 @@ class CreateAlertChannelTool extends AlertChannelTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            ...self::projectSchema($schema),
             'type' => $schema->string()->enum(self::TYPES)->required(),
             ...$this->channelSchema($schema, true),
         ];

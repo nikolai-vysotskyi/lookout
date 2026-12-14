@@ -231,6 +231,8 @@ The published copy in `public/vendor/lookout` wins while it exists. Re-publish a
 
 Use one Lookout instance and one PostgreSQL monitoring database for multiple projects and services. Keep your existing Laravel telemetry through NightOwl and connect Python workers or other services over OpenTelemetry. Filter **Queries** and **Worker progress** by project and service in Lookout, or use the same service keys in MCP.
 
+A project can also be another Laravel app with its own NightOwl database: its requests, jobs, issues, exceptions, logs and settings show next to the others behind a project switcher. See [several Laravel apps in one Lookout](docs/connectors.md#several-laravel-apps-in-one-lookout).
+
 See [Projects and telemetry connectors](docs/connectors.md) to enable the feature, register a service and write an integration using a standard OTLP SDK.
 
 ## Configuration

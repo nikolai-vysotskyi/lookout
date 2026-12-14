@@ -39,6 +39,11 @@ function readWindowUrl(usePreferences = false) {
     const service = q.get('service');
     const slug = '[a-z0-9][a-z0-9_-]{0,63}';
     S.project = project && new RegExp('^' + slug + '$').test(project) ? project : null;
+    // With several projects the NightOwl data of exactly one is shown: the URL's, the last one picked, else the host's.
+    if (BOOT.multi_project) {
+      const known = p => BOOT.projects.some(x => x.slug === p);
+      S.project = known(S.project) ? S.project : (usePreferences && known(store.get('project')) ? store.get('project') : BOOT.project);
+    }
     S.service = service && new RegExp('^' + slug + '/' + slug + '$').test(service)
       && (!S.project || service.startsWith(S.project + '/')) ? service : null;
   }
@@ -58,6 +63,7 @@ const CACHE = new Map(); const TTL = 20000;
 async function api(path, params = {}, opt = {}) {
   const u = new URL(API + path, location.origin);
   for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== '') u.searchParams.set(k, v);
+  if (BOOT.multi_project && S.project && !u.searchParams.has('project')) u.searchParams.set('project', S.project);
   const method = opt.method || 'GET'; const key = u.toString();
   if (method === 'GET' && !opt.fresh) { const c = CACHE.get(key); if (c && Date.now() - c.t < TTL) return c.data; }
   const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
@@ -292,7 +298,7 @@ function scopeControls({ projects, services }) {
   const missingService = S.service && !list.some(service => service.key === S.service)
     ? option(S.service, S.service, S.service) : '';
 
-  return `<div class="scope-filters">${select('project', 'Project', 'All projects', projectOptions + missingProject)}${select('service', 'Service', 'All services', serviceOptions + missingService)}</div>`;
+  return `<div class="scope-filters${BOOT.multi_project ? ' one' : ''}">${BOOT.multi_project ? '' : select('project', 'Project', 'All projects', projectOptions + missingProject)}${select('service', 'Service', 'All services', serviceOptions + missingService)}</div>`;
 }
 function crumbs(items) { return `<div class="crumbs">${items.map((c, i) => (i ? ic('cr', 13) : '') + (c[1] != null ? `<a data-go="${esc(c[1])}">${esc(c[0])}</a>` : `<span class="ell" style="max-width:min(60vw,520px)">${esc(c[0])}</span>`)).join('')}</div>`; }
 const ACT = [['requests', 'Requests', 'globe'], ['jobs', 'Jobs', 'jobs'], ['commands', 'Commands', 'braces'], ['scheduled-tasks', 'Scheduled Tasks', 'calendar'], ['exceptions', 'Exceptions', 'alert'], ['queries', 'Queries', 'db'], ...(BOOT.sources_enabled ? [['worker-progress', 'Worker progress', 'clock']] : []), ['notifications', 'Notifications', 'bell'], ['mail', 'Mail', 'mail'], ['cache', 'Cache', 'cache'], ['outgoing', 'Outgoing Requests', 'out']];
@@ -301,6 +307,7 @@ function sidebar(section) {
   const nv = (id, label, icon, extra = '') => `<a class="nv ${section === id ? 'on' : ''}" href="${BASE}/${id === 'dashboard' ? '' : id}" data-go="${id === 'dashboard' ? '' : id}">${ic(icon, 16)}<span>${label}</span>${extra}</a>`;
   $('#side').innerHTML = `
   <button class="brand" data-act="env" aria-label="Environment"><div class="logo">${ic('activity', 17, 2.2)}</div><div style="text-align:left;min-width:0"><b class="ell">${esc(BOOT.app_name || 'Lookout')}</b><small class="ell">${esc(S.env || 'All environments')}</small></div><span class="ud">${ic('ud', 15)}</span></button>
+  ${BOOT.multi_project ? `<div class="proj"><select class="inp" data-scope-field="project" aria-label="Project">${BOOT.projects.map(p => `<option value="${esc(p.slug)}"${p.slug === S.project ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}</select></div>` : ''}
   <nav class="nav" aria-label="Monitoring">
     ${nv('dashboard', 'Dashboard', 'grid')}
     ${nv('issues', 'Issues', 'inbox', OPEN_ISSUES != null ? `<span class="badge">${fmtN(OPEN_ISSUES)}</span>` : '')}
@@ -1084,7 +1091,7 @@ function query(rel) {
     q.set('period', S.period);
   }
   if (scoped || S.env) q.set('env', S.env || '');
-  if (scoped && S.project) q.set('project', S.project);
+  if ((scoped || BOOT.multi_project) && S.project) q.set('project', S.project);
   if (scoped && S.service) q.set('service', S.service);
   const params = q.toString();
   return params ? '?' + params : '';
@@ -1294,6 +1301,7 @@ document.addEventListener('change', e => {
     if (S[scope] === value) return;
     S[scope] = value;
     if (scope === 'project' && (!value || !S.service?.startsWith(value + '/'))) S.service = null;
+    if (scope === 'project' && BOOT.multi_project) { store.set('project', value); OPEN_ISSUES = null; ENVS = null; S.env = null; }
     VS.conn = null;
     history.pushState(null, '', urlFor(curRel()));
     render(true);

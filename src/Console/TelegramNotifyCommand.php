@@ -7,6 +7,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Lookout\Lookout;
+use Lookout\Services\Sources;
 use Lookout\Services\Telegram;
 use Lookout\Services\TelegramChannels;
 use Lookout\Services\TelegramProgress;
@@ -50,6 +51,17 @@ class TelegramNotifyCommand extends Command
             return self::SUCCESS;
         }
 
+        // Each project has its own NightOwl database, with its own channels and watermarks in it.
+        $status = self::SUCCESS;
+        foreach (Sources::enabled() ? Lookout::nightowlProjects() : [null] as $project) {
+            $status = max($status, Lookout::usingProject($project, fn (): int => $this->notify($channels, $progress, $telegram)));
+        }
+
+        return $status;
+    }
+
+    private function notify(TelegramChannels $channels, TelegramProgress $progress, Telegram $telegram): int
+    {
         $scope = self::environmentScope();
         $now = CarbonImmutable::now('UTC');
         $upto = $now->format('Y-m-d H:i:s');
@@ -211,7 +223,12 @@ class TelegramNotifyCommand extends Command
      */
     private static function sentKey(array $channel, array $event): string
     {
-        return 'lookout:telegram:'.$channel['id'].':'.substr(md5((string) ($channel['chat_id'] ?? '')), 0, 8).':'.$event['key'];
+        // Channel and issue ids repeat from one project database to the next: the project is part of the key. The
+        // host's own keys stay as they were, so nothing is sent twice after an update.
+        $project = Lookout::project();
+        $project = $project !== null && $project !== Lookout::hostProject() ? $project.':' : '';
+
+        return 'lookout:telegram:'.$project.$channel['id'].':'.substr(md5((string) ($channel['chat_id'] ?? '')), 0, 8).':'.$event['key'];
     }
 
     private static function secondBefore(string $at): string
